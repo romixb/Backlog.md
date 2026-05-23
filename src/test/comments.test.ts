@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { parseTask } from "../markdown/parser.ts";
+import { appendComment } from "../markdown/serializer.ts";
 
 const FRONTMATTER = `---
 id: TASK-1
@@ -10,6 +11,51 @@ created_date: '2025-01-01'
 labels: []
 dependencies: []
 ---`;
+
+const BASE_CONTENT = `---
+id: TASK-1
+title: Test Task
+status: To Do
+assignee: []
+created_date: '2025-01-01'
+labels: []
+dependencies: []
+---
+
+## Description
+
+Some description.`;
+
+describe("appendComment", () => {
+	it("creates a Comments section when none exists", () => {
+		const result = appendComment(BASE_CONTENT, "Roman", "Hello!");
+		expect(result).toContain("## Comments");
+		expect(result).toContain("| Roman");
+		expect(result).toContain("Hello!");
+	});
+
+	it("appends to an existing Comments section", () => {
+		const once = appendComment(BASE_CONTENT, "Roman", "First comment");
+		const twice = appendComment(once, "Claude", "Second comment");
+		expect(twice).toContain("| Roman");
+		expect(twice).toContain("First comment");
+		expect(twice).toContain("| Claude");
+		expect(twice).toContain("Second comment");
+	});
+
+	it("trims the comment text before writing", () => {
+		const result = appendComment(BASE_CONTENT, "Roman", "  Hello  ");
+		expect(result).toContain("Hello");
+	});
+
+	it("produces output parseable by parseTask (round-trip)", () => {
+		const updated = appendComment(BASE_CONTENT, "Roman", "Round-trip check");
+		const task = parseTask(updated);
+		expect(task.comments).toHaveLength(1);
+		expect(task.comments?.[0]?.author).toBe("Roman");
+		expect(task.comments?.[0]?.text).toBe("Round-trip check");
+	});
+});
 
 describe("parseComments", () => {
 	it("returns empty array when no Comments section exists", () => {

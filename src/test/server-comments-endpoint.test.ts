@@ -25,17 +25,18 @@ describe("POST /api/tasks/:id/comments (appendComment integration)", () => {
 		expect(task.comments?.[0]?.text).toBe("Hello from web!");
 	});
 
-	it("defaults to 'User' as author when author is empty", () => {
-		// The handler uses author = "User" when body.author is empty/missing
-		const author = "";
-		const effectiveAuthor = author && author.trim() ? author.trim() : "User";
-		expect(effectiveAuthor).toBe("User");
+	it("accumulated comments are all visible after multiple appends", () => {
+		const once = appendComment(BASE_CONTENT, "User", "First");
+		const twice = appendComment(once, "Claude", "Second");
+		const task = parseTask(twice);
+		expect(task.comments).toHaveLength(2);
+		expect(task.comments?.[0]?.author).toBe("User");
+		expect(task.comments?.[1]?.author).toBe("Claude");
 	});
 
-	it("rejects empty comment text", () => {
-		// The handler returns 400 when text is empty after trim
-		const text = "  ";
-		const trimmed = text.trim();
-		expect(trimmed).toBe("");
+	it("trims whitespace from comment text before storing", () => {
+		const updated = appendComment(BASE_CONTENT, "User", "  padded  ");
+		const task = parseTask(updated);
+		expect(task.comments?.[0]?.text).toBe("padded");
 	});
 });

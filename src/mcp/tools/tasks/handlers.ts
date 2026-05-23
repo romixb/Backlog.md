@@ -1,5 +1,6 @@
 import { basename, join } from "node:path";
 import { isCreateLockError } from "../../../file-system/operations.ts";
+import { appendComment } from "../../../markdown/serializer.ts";
 import {
 	isLocalEditableTask,
 	type SearchPriorityFilter,
@@ -48,6 +49,12 @@ export type TaskListArgs = {
 	labels?: string[];
 	search?: string;
 	limit?: number;
+};
+
+export type TaskCommentArgs = {
+	id: string;
+	text: string;
+	author?: string;
 };
 
 export type TaskSearchArgs = {
@@ -399,6 +406,19 @@ export class TaskHandlers {
 			throw new BacklogToolError(`Task not found: ${args.id}`, "TASK_NOT_FOUND");
 		}
 		return await formatTaskCallResult(task);
+	}
+
+	async commentTask(args: TaskCommentArgs): Promise<CallToolResult> {
+		const task = await this.loadTaskOrThrow(args.id);
+		if (!task.filePath) {
+			throw new BacklogToolError(`Task has no file path: ${args.id}`, "OPERATION_FAILED");
+		}
+		const content = await Bun.file(task.filePath).text();
+		const author = args.author ?? "Claude";
+		const updated = appendComment(content, author, args.text);
+		await Bun.write(task.filePath, updated);
+		const refreshed = await this.loadTaskOrThrow(args.id);
+		return await formatTaskCallResult(refreshed, [`Comment added to task ${args.id}.`]);
 	}
 
 	async archiveTask(args: { id: string }): Promise<CallToolResult> {

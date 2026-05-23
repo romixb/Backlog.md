@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import type { AcceptanceCriterion, Milestone, Task } from "../../types";
+import type { AcceptanceCriterion, Comment, Milestone, Task } from "../../types";
 import Modal from "./Modal";
 import { apiClient } from "../lib/api";
 import { useTheme } from "../contexts/ThemeContext";
@@ -9,6 +9,8 @@ import MermaidMarkdown from './MermaidMarkdown';
 import ChipInput from "./ChipInput";
 import DependencyInput from "./DependencyInput";
 import { formatStoredUtcDateForDisplay } from "../utils/date-display";
+import FileViewerModal from "./FileViewerModal";
+import { CommentsSection } from "./CommentsSection";
 
 interface Props {
   task?: Task; // Optional for create mode
@@ -225,6 +227,8 @@ export const TaskDetailsModal: React.FC<Props> = ({
   const [priority, setPriority] = useState<string>(task?.priority || "");
   const [dependencies, setDependencies] = useState<string[]>(task?.dependencies || []);
   const [references, setReferences] = useState<string[]>(task?.references || []);
+  const [viewerPath, setViewerPath] = useState<string | null>(null);
+  const [comments, setComments] = useState<Comment[]>(task?.comments ?? []);
   const [milestone, setMilestone] = useState<string>(task?.milestone || "");
   const [availableTasks, setAvailableTasks] = useState<Task[]>([]);
   const milestoneSelectionValue = resolveMilestoneToId(milestone);
@@ -296,6 +300,7 @@ export const TaskDetailsModal: React.FC<Props> = ({
     setPriority(task?.priority || "");
     setDependencies(task?.dependencies || []);
     setReferences(task?.references || []);
+    setComments(task?.comments ?? []);
     setMilestone(task?.milestone || "");
     setMode(isCreateMode ? "create" : "preview");
     setError(null);
@@ -564,6 +569,7 @@ export const TaskDetailsModal: React.FC<Props> = ({
   const documentation = task?.documentation ?? [];
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={() => {
@@ -702,9 +708,13 @@ export const TaskDetailsModal: React.FC<Props> = ({
                             {ref}
                           </a>
                         ) : (
-                          <code className="text-sm font-mono text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded break-all">
+                          <button
+                            type="button"
+                            onClick={() => setViewerPath(ref)}
+                            className="text-sm font-mono text-blue-600 dark:text-blue-400 hover:underline bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded break-all text-left"
+                          >
                             {ref}
-                          </code>
+                          </button>
                         )}
                       </span>
                       {!isFromOtherBranch && (
@@ -755,6 +765,17 @@ export const TaskDetailsModal: React.FC<Props> = ({
                 </form>
               )}
             </div>
+          </div>
+
+          {/* Comments */}
+          <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
+            <SectionHeader title="Comments" />
+            <CommentsSection
+              taskId={task?.id ?? ""}
+              comments={comments}
+              onCommentAdded={(c) => setComments((prev) => [...prev, c])}
+              readOnly={isFromOtherBranch || !task}
+            />
           </div>
 
           {/* Documentation */}
@@ -1068,6 +1089,11 @@ export const TaskDetailsModal: React.FC<Props> = ({
         </div>
       </div>
     </Modal>
+    <FileViewerModal
+      filePath={viewerPath}
+      onClose={() => setViewerPath(null)}
+    />
+    </>
   );
 };
 

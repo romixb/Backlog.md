@@ -253,7 +253,7 @@ export function parseComments(rawContent: string): Comment[] {
 	const comments: Comment[] = [];
 	const blocks = commentsSection.split(/(?=^### )/m);
 	for (const block of blocks.filter((b) => b.trim())) {
-		const match = block.match(/^### (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \| (.+?)\n([\s\S]*)$/);
+		const match = block.match(/^### (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \| (.+)\n([\s\S]*)$/);
 		if (!match) continue;
 		const [, timestamp, author, text] = match;
 		comments.push({

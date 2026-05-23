@@ -40,13 +40,9 @@ describe("FileViewerModal", () => {
 		expect(html).toContain("README.md");
 	});
 
-	it("shows loading state on initial render with a filePath", () => {
+	it("renders title when open with a non-markdown file path", () => {
 		setupDom();
 		const html = renderToString(<FileViewerModal filePath="some/file.ts" onClose={() => {}} />);
-		// Server-side render: useEffect hasn't fired, content is null, loading was set to false initially
-		// On SSR, useState initial value is used: loading=false, content=null, error=null
-		// So neither "Loading..." nor file content appears
-		// But the modal IS open (title shown)
 		expect(html).toContain("file.ts");
 	});
 });

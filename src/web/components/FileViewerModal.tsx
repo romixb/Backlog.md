@@ -72,7 +72,7 @@ ${content}
 	const title = filePath ? filePath.split("/").pop() ?? filePath : "File Viewer";
 
 	return (
-		<Modal isOpen={filePath !== null} onClose={onClose} title={title} maxWidthClass="max-w-5xl">
+		<Modal isOpen={!!filePath} onClose={onClose} title={title} maxWidthClass="max-w-5xl">
 			{loading && (
 				<div className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Loading...</div>
 			)}

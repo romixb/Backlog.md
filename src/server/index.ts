@@ -1,4 +1,5 @@
-import { dirname, join } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
+import { appendComment } from "../markdown/serializer.ts";
 import type { Server, ServerWebSocket } from "bun";
 import { $ } from "bun";
 import { Core } from "../core/backlog.ts";
@@ -327,6 +328,12 @@ export class BacklogServer {
 					},
 					"/api/tasks/:id/complete": {
 						POST: async (req: Request & { params: { id: string } }) => await this.handleCompleteTask(req.params.id),
+					},
+					"/api/tasks/:id/comments": {
+						POST: async (req: Request & { params: { id: string } }) => await this.handleAddComment(req, req.params.id),
+					},
+					"/api/file": {
+						GET: async (req: Request) => await this.handleGetFile(req),
 					},
 					"/api/statuses": {
 						GET: async () => await this.handleGetStatuses(),
@@ -1005,6 +1012,49 @@ export class BacklogServer {
 			console.error("Error completing task:", error);
 			return Response.json({ error: message }, { status: 500 });
 		}
+	}
+
+	private async handleGetFile(req: Request): Promise<Response> {
+		const url = new URL(req.url);
+		const rawPath = url.searchParams.get("path");
+		if (!rawPath) {
+			return Response.json({ error: "Missing path parameter" }, { status: 400 });
+		}
+		const projectRoot = this.core.filesystem.rootDir;
+		const absolutePath = resolve(projectRoot, rawPath);
+		// Path traversal protection
+		if (!absolutePath.startsWith(projectRoot + sep) && absolutePath !== projectRoot) {
+			return Response.json({ error: "Access denied" }, { status: 403 });
+		}
+		const file = Bun.file(absolutePath);
+		if (!(await file.exists())) {
+			return Response.json({ error: "File not found" }, { status: 404 });
+		}
+		const content = await file.text();
+		return new Response(content, {
+			headers: { "Content-Type": "text/plain; charset=utf-8" },
+		});
+	}
+
+	private async handleAddComment(req: Request, taskId: string): Promise<Response> {
+		const task = await this.core.filesystem.loadTask(taskId);
+		if (!task) {
+			return Response.json({ error: "Task not found" }, { status: 404 });
+		}
+		if (!task.filePath) {
+			return Response.json({ error: "Task has no file path" }, { status: 400 });
+		}
+		const body = await req.json();
+		const text = typeof body?.text === "string" ? body.text.trim() : "";
+		const author = typeof body?.author === "string" && body.author.trim() ? body.author.trim() : "User";
+		if (!text) {
+			return Response.json({ error: "Comment text is required" }, { status: 400 });
+		}
+		const content = await Bun.file(task.filePath).text();
+		const updated = appendComment(content, author, text);
+		await Bun.write(task.filePath, updated);
+		const refreshed = await this.core.filesystem.loadTask(taskId);
+		return Response.json(refreshed);
 	}
 
 	private async handleGetStatuses(): Promise<Response> {

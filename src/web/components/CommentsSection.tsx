@@ -18,12 +18,14 @@ export const CommentsSection: React.FC<Props> = ({
 }) => {
 	const [text, setText] = useState("");
 	const [submitting, setSubmitting] = useState(false);
+	const [submitError, setSubmitError] = useState<string | null>(null);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 		const trimmed = text.trim();
 		if (!trimmed || submitting) return;
 		setSubmitting(true);
+		setSubmitError(null);
 		try {
 			const res = await fetch(`/api/tasks/${taskId}/comments`, {
 				method: "POST",
@@ -35,7 +37,11 @@ export const CommentsSection: React.FC<Props> = ({
 				const last = data.comments[data.comments.length - 1];
 				if (last) onCommentAdded(last);
 				setText("");
+			} else {
+				setSubmitError("Failed to post comment. Please try again.");
 			}
+		} catch {
+			setSubmitError("Network error. Please try again.");
 		} finally {
 			setSubmitting(false);
 		}
@@ -74,6 +80,9 @@ export const CommentsSection: React.FC<Props> = ({
 					>
 						{submitting ? "Posting…" : "Post Comment"}
 					</button>
+					{submitError && (
+						<p className="text-xs text-red-500 dark:text-red-400">{submitError}</p>
+					)}
 				</form>
 			)}
 		</div>

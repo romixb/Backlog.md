@@ -45,7 +45,14 @@ describe("appendComment", () => {
 
 	it("trims the comment text before writing", () => {
 		const result = appendComment(BASE_CONTENT, "Roman", "  Hello  ");
+		expect(result).not.toContain("  Hello  ");
 		expect(result).toContain("Hello");
+	});
+
+	it("preserves CRLF line endings when input uses CRLF", () => {
+		const crlfContent = BASE_CONTENT.replace(/\n/g, "\r\n");
+		const result = appendComment(crlfContent, "Roman", "Hello");
+		expect(result).toContain("\r\n");
 	});
 
 	it("produces output parseable by parseTask (round-trip)", () => {

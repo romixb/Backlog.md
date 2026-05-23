@@ -301,6 +301,7 @@ export const TaskDetailsModal: React.FC<Props> = ({
     setDependencies(task?.dependencies || []);
     setReferences(task?.references || []);
     setComments(task?.comments ?? []);
+    setViewerPath(null);
     setMilestone(task?.milestone || "");
     setMode(isCreateMode ? "create" : "preview");
     setError(null);

@@ -1044,9 +1044,15 @@ export class BacklogServer {
 		if (!task.filePath) {
 			return Response.json({ error: "Task has no file path" }, { status: 400 });
 		}
-		const body = await req.json();
-		const text = typeof body?.text === "string" ? body.text.trim() : "";
-		const author = typeof body?.author === "string" && body.author.trim() ? body.author.trim() : "User";
+		let body: unknown;
+		try {
+			body = await req.json();
+		} catch {
+			return Response.json({ error: "Invalid JSON" }, { status: 400 });
+		}
+		const bodyObj = body as Record<string, unknown>;
+		const text = typeof bodyObj?.text === "string" ? bodyObj.text.trim() : "";
+		const author = typeof bodyObj?.author === "string" && bodyObj.author.trim() ? bodyObj.author.trim() : "User";
 		if (!text) {
 			return Response.json({ error: "Comment text is required" }, { status: 400 });
 		}

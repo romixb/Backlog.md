@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import MDEditor from "@uiw/react-md-editor";
 import Modal from "./Modal";
+import { useTheme } from "../contexts/ThemeContext";
 
 interface Props {
 	filePath: string | null; // null = closed
@@ -28,6 +29,7 @@ function getLanguageFromPath(filePath: string): string {
 }
 
 export default function FileViewerModal({ filePath, onClose }: Props) {
+	const { theme } = useTheme();
 	const [content, setContent] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -80,7 +82,7 @@ ${content}
 				<div className="py-8 text-center text-sm text-red-500 dark:text-red-400">{error}</div>
 			)}
 			{!loading && !error && content !== null && (
-				<div data-color-mode="light" className="overflow-auto max-h-[75vh]">
+				<div data-color-mode={theme} className="overflow-auto max-h-[75vh]">
 					<MDEditor.Markdown source={source} />
 				</div>
 			)}

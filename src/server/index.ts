@@ -1037,7 +1037,7 @@ export class BacklogServer {
 	}
 
 	private async handleAddComment(req: Request, taskId: string): Promise<Response> {
-		const task = await this.core.filesystem.loadTask(taskId);
+		const task = (await this.core.filesystem.loadDraft(taskId)) ?? (await this.core.filesystem.loadTask(taskId));
 		if (!task) {
 			return Response.json({ error: "Task not found" }, { status: 404 });
 		}
@@ -1059,7 +1059,8 @@ export class BacklogServer {
 		const content = await Bun.file(task.filePath).text();
 		const updated = appendComment(content, author, text);
 		await Bun.write(task.filePath, updated);
-		const refreshed = await this.core.filesystem.loadTask(taskId);
+		const refreshed =
+			(await this.core.filesystem.loadDraft(taskId)) ?? (await this.core.filesystem.loadTask(taskId));
 		return Response.json(refreshed);
 	}
 

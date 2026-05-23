@@ -23,6 +23,12 @@ export interface AcceptanceCriterionInput {
 	checked?: boolean;
 }
 
+export interface Comment {
+	author: string;
+	timestamp: string;
+	text: string;
+}
+
 export interface Task {
 	id: string;
 	title: string;
@@ -46,6 +52,7 @@ export interface Task {
 	acceptanceCriteriaItems?: AcceptanceCriterion[];
 	/** Structured Definition of Done checklist parsed from body (checked state + text + index) */
 	definitionOfDoneItems?: AcceptanceCriterion[];
+	comments?: Comment[];
 	parentTaskId?: string;
 	parentTaskTitle?: string;
 	subtasks?: string[];

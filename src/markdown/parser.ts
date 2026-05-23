@@ -1,5 +1,5 @@
 import matter from "gray-matter";
-import type { AcceptanceCriterion, Decision, Document, Milestone, ParsedMarkdown, Task } from "../types/index.ts";
+import type { AcceptanceCriterion, Comment, Decision, Document, Milestone, ParsedMarkdown, Task } from "../types/index.ts";
 import {
 	AcceptanceCriteriaManager,
 	DefinitionOfDoneManager,
@@ -191,6 +191,7 @@ export function parseTask(content: string): Task {
 		subtasks: Array.isArray(frontmatter.subtasks) ? frontmatter.subtasks.map(String) : undefined,
 		priority: validatedPriority,
 		ordinal: frontmatter.ordinal !== undefined ? Number(frontmatter.ordinal) : undefined,
+		comments: parseComments(rawContent),
 		onStatusChange: frontmatter.onStatusChange ? String(frontmatter.onStatusChange) : undefined,
 	};
 }
@@ -242,4 +243,24 @@ function extractSection(content: string, sectionTitle: string): string | undefin
 	const regex = new RegExp(`## ${sectionTitle}\\s*\\n([\\s\\S]*?)(?=\\n## |$)`, "i");
 	const match = src.match(regex);
 	return match?.[1]?.trim();
+}
+
+export function parseComments(rawContent: string): Comment[] {
+	const src = rawContent.replace(/\r\n/g, "\n");
+	const commentsSection = extractSection(src, "Comments");
+	if (!commentsSection) return [];
+
+	const comments: Comment[] = [];
+	const blocks = commentsSection.split(/(?=^### )/m);
+	for (const block of blocks.filter((b) => b.trim())) {
+		const match = block.match(/^### (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \| (.+?)\n([\s\S]*)$/);
+		if (!match) continue;
+		const [, timestamp, author, text] = match;
+		comments.push({
+			timestamp: timestamp!,
+			author: author!.trim(),
+			text: text!.trim(),
+		});
+	}
+	return comments;
 }

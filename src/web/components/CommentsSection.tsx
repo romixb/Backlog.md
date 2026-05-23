@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { Comment } from "../../types/index.ts";
 
 interface Props {
@@ -19,6 +19,10 @@ export const CommentsSection: React.FC<Props> = ({
 	const [text, setText] = useState("");
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
+
+	useEffect(() => {
+		setSubmitError(null);
+	}, [taskId]);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();

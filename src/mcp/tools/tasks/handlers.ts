@@ -409,7 +409,8 @@ export class TaskHandlers {
 	}
 
 	async commentTask(args: TaskCommentArgs): Promise<CallToolResult> {
-		const task = await this.loadTaskOrThrow(args.id);
+		const draft = await this.core.filesystem.loadDraft(args.id);
+		const task = draft ?? (await this.loadTaskOrThrow(args.id));
 		if (!task.filePath) {
 			throw new BacklogToolError(`Task has no file path: ${args.id}`, "OPERATION_FAILED");
 		}
@@ -417,7 +418,8 @@ export class TaskHandlers {
 		const author = args.author ?? "Claude";
 		const updated = appendComment(content, author, args.text);
 		await Bun.write(task.filePath, updated);
-		const refreshed = await this.loadTaskOrThrow(args.id);
+		const refreshed =
+			(await this.core.filesystem.loadDraft(args.id)) ?? (await this.loadTaskOrThrow(args.id));
 		return await formatTaskCallResult(refreshed, [`Comment added to task ${args.id}.`]);
 	}
 

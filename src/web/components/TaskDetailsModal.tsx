@@ -80,7 +80,7 @@ const CollapsibleSection: React.FC<{
           </svg>
         </div>
       </button>
-      {open && <div className="px-4 pb-4">{children}</div>}
+      <div className={`px-4 pb-4${open ? "" : " hidden"}`}>{children}</div>
     </div>
   );
 };

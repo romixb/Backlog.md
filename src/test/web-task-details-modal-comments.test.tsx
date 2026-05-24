@@ -37,7 +37,7 @@ const BASE_TASK: Task = {
 };
 
 describe("TaskDetailsModal — comments + file viewer integration", () => {
-	it("renders the Comments section with existing comments", () => {
+	it("renders the Comments section header with count badge when comments exist", () => {
 		setupDom();
 		const task: Task = {
 			...BASE_TASK,
@@ -48,20 +48,21 @@ describe("TaskDetailsModal — comments + file viewer integration", () => {
 				<TaskDetailsModal task={task} isOpen={true} onClose={() => {}} />
 			</ThemeProvider>,
 		);
+		// Comments section header is always rendered (collapsed by default)
 		expect(html).toContain("Comments");
-		expect(html).toContain("Roman");
-		expect(html).toContain("This is a comment");
+		// Count badge visible in collapsed header
+		expect(html).toContain(">1<");
 	});
 
-	it("renders Comments section with empty state when no comments", () => {
+	it("renders Comments section header even with no comments", () => {
 		setupDom();
 		const html = renderToString(
 			<ThemeProvider>
 				<TaskDetailsModal task={BASE_TASK} isOpen={true} onClose={() => {}} />
 			</ThemeProvider>,
 		);
+		// Section header always rendered; content hidden until expanded
 		expect(html).toContain("Comments");
-		expect(html).toContain("No comments yet");
 	});
 
 	it("renders a local-path reference as a button (not a code tag)", () => {

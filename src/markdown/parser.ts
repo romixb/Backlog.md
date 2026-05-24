@@ -1,5 +1,13 @@
 import matter from "gray-matter";
-import type { AcceptanceCriterion, Comment, Decision, Document, Milestone, ParsedMarkdown, Task } from "../types/index.ts";
+import type {
+	AcceptanceCriterion,
+	Comment,
+	Decision,
+	Document,
+	Milestone,
+	ParsedMarkdown,
+	Task,
+} from "../types/index.ts";
 import {
 	AcceptanceCriteriaManager,
 	DefinitionOfDoneManager,
@@ -247,11 +255,17 @@ function extractSection(content: string, sectionTitle: string): string | undefin
 
 export function parseComments(rawContent: string): Comment[] {
 	const src = rawContent.replace(/\r\n/g, "\n");
-	const commentsSection = extractSection(src, "Comments");
+	// Comments is always the last section (appendComment appends to end of file).
+	// Capture everything from "## Comments" to EOF to avoid truncation when a
+	// comment body contains "## heading" lines (which would fool extractSection).
+	const sectionMatch = src.match(/^## Comments\s*\n([\s\S]*)$/im);
+	if (!sectionMatch) return [];
+	const commentsSection = sectionMatch[1]!.trim();
 	if (!commentsSection) return [];
 
 	const comments: Comment[] = [];
-	const blocks = commentsSection.split(/(?=^### )/m);
+	// Split only on timestamp-prefixed ### headers to preserve "### heading" inside comment bodies
+	const blocks = commentsSection.split(/(?=^### \d{4}-\d{2}-\d{2} \d{2}:\d{2} \|)/m);
 	for (const block of blocks.filter((b) => b.trim())) {
 		const match = block.match(/^### (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \| (.+)\n([\s\S]*)$/);
 		if (!match) continue;

@@ -418,8 +418,11 @@ export class TaskHandlers {
 		const author = args.author ?? "Claude";
 		const updated = appendComment(content, author, args.text);
 		await Bun.write(task.filePath, updated);
-		const refreshed =
-			(await this.core.filesystem.loadDraft(args.id)) ?? (await this.loadTaskOrThrow(args.id));
+		// Use filesystem.loadTask directly to bypass the content-store cache
+		const refreshed = (await this.core.filesystem.loadDraft(args.id)) ?? (await this.core.filesystem.loadTask(args.id));
+		if (!refreshed) {
+			throw new BacklogToolError(`Task not found after comment: ${args.id}`, "OPERATION_FAILED");
+		}
 		return await formatTaskCallResult(refreshed, [`Comment added to task ${args.id}.`]);
 	}
 

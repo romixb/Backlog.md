@@ -37,8 +37,9 @@ export const CommentsSection: React.FC<Props> = ({
 				body: JSON.stringify({ text: trimmed, author: authorName }),
 			});
 			if (res.ok) {
-				const data = (await res.json()) as { comments: Comment[] };
-				const last = data.comments[data.comments.length - 1];
+				const data = (await res.json()) as { comments?: Comment[] };
+				const taskComments = data.comments ?? [];
+				const last = taskComments[taskComments.length - 1];
 				if (last) onCommentAdded(last);
 				setText("");
 			} else {

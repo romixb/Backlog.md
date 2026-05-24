@@ -1,5 +1,4 @@
 import { dirname, join, resolve, sep } from "node:path";
-import { appendComment } from "../markdown/serializer.ts";
 import type { Server, ServerWebSocket } from "bun";
 import { $ } from "bun";
 import { Core } from "../core/backlog.ts";
@@ -8,6 +7,7 @@ import { initializeProject } from "../core/init.ts";
 import type { SearchService } from "../core/search-service.ts";
 import { getTaskStatistics } from "../core/statistics.ts";
 import { isCreateLockError } from "../file-system/operations.ts";
+import { appendComment } from "../markdown/serializer.ts";
 import { BacklogToolError } from "../mcp/errors/mcp-errors.ts";
 import { MilestoneHandlers } from "../mcp/tools/milestones/handlers.ts";
 import {
@@ -1059,8 +1059,8 @@ export class BacklogServer {
 		const content = await Bun.file(task.filePath).text();
 		const updated = appendComment(content, author, text);
 		await Bun.write(task.filePath, updated);
-		const refreshed =
-			(await this.core.filesystem.loadDraft(taskId)) ?? (await this.core.filesystem.loadTask(taskId));
+		const refreshed = (await this.core.filesystem.loadDraft(taskId)) ?? (await this.core.filesystem.loadTask(taskId));
+		this.broadcastTasksUpdated();
 		return Response.json(refreshed);
 	}
 

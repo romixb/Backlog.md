@@ -114,3 +114,28 @@ export const taskDemoteSchema: JsonSchema = {
 	required: ["id"],
 	additionalProperties: false,
 };
+
+export const taskCommentSchema: JsonSchema = {
+	type: "object",
+	properties: {
+		id: {
+			type: "string",
+			minLength: 1,
+			maxLength: 50,
+			description: "The task ID to comment on",
+		},
+		text: {
+			type: "string",
+			minLength: 1,
+			maxLength: 10000,
+			description: "The comment text",
+		},
+		author: {
+			type: "string",
+			maxLength: 100,
+			description: "The comment author. Defaults to 'Claude' if omitted.",
+		},
+	},
+	required: ["id", "text"],
+	additionalProperties: false,
+};

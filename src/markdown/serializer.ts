@@ -215,3 +215,16 @@ export function updateTaskDescription(content: string, description: string): str
 		finalSummary: sections.finalSummary ?? "",
 	});
 }
+
+export function appendComment(content: string, author: string, text: string): string {
+	const useCRLF = /\r\n/.test(content);
+	const src = content.replace(/\r\n/g, "\n");
+	const normalizedText = text.replace(/\r\n/g, "\n").trim();
+	const timestamp = new Date().toISOString().slice(0, 16).replace("T", " ");
+	const block = `\n### ${timestamp} | ${author}\n\n${normalizedText}\n`;
+	const hasCommentsSection = /^## Comments\s*$/im.test(src);
+	const out = hasCommentsSection
+		? `${src.trimEnd()}${block}`
+		: `${src.trimEnd()}\n\n## Comments${block}`;
+	return useCRLF ? out.replace(/\n/g, "\r\n") : out;
+}

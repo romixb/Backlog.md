@@ -187,5 +187,15 @@ export function formatTaskPlainText(task: Task, options: TaskPlainTextOptions = 
 		lines.push("");
 	}
 
+	if (task.comments?.length) {
+		lines.push("Comments:");
+		lines.push("-".repeat(50));
+		for (const comment of task.comments) {
+			lines.push(`[${comment.timestamp}] ${comment.author}:`);
+			lines.push(comment.text);
+			lines.push("");
+		}
+	}
+
 	return lines.join("\n");
 }

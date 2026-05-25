@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import type { AcceptanceCriterion, Milestone, Task } from "../../types";
+import type { AcceptanceCriterion, Comment, Milestone, Task } from "../../types";
 import Modal from "./Modal";
 import { apiClient } from "../lib/api";
 import { useTheme } from "../contexts/ThemeContext";
@@ -9,6 +9,8 @@ import MermaidMarkdown from './MermaidMarkdown';
 import ChipInput from "./ChipInput";
 import DependencyInput from "./DependencyInput";
 import { formatStoredUtcDateForDisplay } from "../utils/date-display";
+import FileViewerModal from "./FileViewerModal";
+import { CommentsSection } from "./CommentsSection";
 
 interface Props {
   task?: Task; // Optional for create mode
@@ -47,6 +49,41 @@ const SectionHeader: React.FC<{ title: string; right?: React.ReactNode }> = ({ t
     {right ? <div className="ml-2 text-xs text-gray-500 dark:text-gray-400">{right}</div> : null}
   </div>
 );
+
+const CollapsibleSection: React.FC<{
+  title: string;
+  badge?: string;
+  right?: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ title, badge, right, children }) => {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors rounded-lg"
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold text-gray-900 dark:text-gray-100 tracking-tight">{title}</span>
+          {badge ? <span className="text-xs text-gray-500 dark:text-gray-400">{badge}</span> : null}
+        </div>
+        <div className="flex items-center gap-2">
+          {right && <div className="text-xs text-gray-500 dark:text-gray-400">{right}</div>}
+          <svg
+            className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+      <div className={`px-4 pb-4${open ? "" : " hidden"}`}>{children}</div>
+    </div>
+  );
+};
 
 export const TaskDetailsModal: React.FC<Props> = ({
   task,
@@ -225,6 +262,8 @@ export const TaskDetailsModal: React.FC<Props> = ({
   const [priority, setPriority] = useState<string>(task?.priority || "");
   const [dependencies, setDependencies] = useState<string[]>(task?.dependencies || []);
   const [references, setReferences] = useState<string[]>(task?.references || []);
+  const [viewerPath, setViewerPath] = useState<string | null>(null);
+  const [comments, setComments] = useState<Comment[]>(task?.comments ?? []);
   const [milestone, setMilestone] = useState<string>(task?.milestone || "");
   const [availableTasks, setAvailableTasks] = useState<Task[]>([]);
   const milestoneSelectionValue = resolveMilestoneToId(milestone);
@@ -266,12 +305,14 @@ export const TaskDetailsModal: React.FC<Props> = ({
         e.stopPropagation();
         void handleSave();
       }
-      if (mode === "preview" && (e.key.toLowerCase() === "e") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const targetTag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      const isTyping = targetTag === "input" || targetTag === "textarea" || (e.target as HTMLElement)?.isContentEditable;
+      if (mode === "preview" && !isTyping && (e.key.toLowerCase() === "e") && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         e.stopPropagation();
         setMode("edit");
       }
-      if (mode === "preview" && isDoneStatus && (e.key.toLowerCase() === "c") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (mode === "preview" && !isTyping && isDoneStatus && (e.key.toLowerCase() === "c") && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         e.stopPropagation();
         void handleComplete();
@@ -296,6 +337,8 @@ export const TaskDetailsModal: React.FC<Props> = ({
     setPriority(task?.priority || "");
     setDependencies(task?.dependencies || []);
     setReferences(task?.references || []);
+    setComments(task?.comments ?? []);
+    setViewerPath(null);
     setMilestone(task?.milestone || "");
     setMode(isCreateMode ? "create" : "preview");
     setError(null);
@@ -564,6 +607,7 @@ export const TaskDetailsModal: React.FC<Props> = ({
   const documentation = task?.documentation ?? [];
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={() => {
@@ -684,8 +728,7 @@ export const TaskDetailsModal: React.FC<Props> = ({
           </div>
 
           {/* References */}
-          <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-            <SectionHeader title="References" />
+          <CollapsibleSection title="References">
             <div className="space-y-3">
               {references.length > 0 ? (
                 <ul className="space-y-2">
@@ -702,9 +745,13 @@ export const TaskDetailsModal: React.FC<Props> = ({
                             {ref}
                           </a>
                         ) : (
-                          <code className="text-sm font-mono text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded break-all">
+                          <button
+                            type="button"
+                            onClick={() => setViewerPath(ref)}
+                            className="text-sm font-mono text-blue-600 dark:text-blue-400 hover:underline bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded break-all text-left"
+                          >
                             {ref}
-                          </code>
+                          </button>
                         )}
                       </span>
                       {!isFromOtherBranch && (
@@ -755,12 +802,11 @@ export const TaskDetailsModal: React.FC<Props> = ({
                 </form>
               )}
             </div>
-          </div>
+          </CollapsibleSection>
 
           {/* Documentation */}
           {documentation.length > 0 && (
-            <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-              <SectionHeader title="Documentation" />
+            <CollapsibleSection title="Documentation">
               <div className="space-y-2">
                 <ul className="space-y-2">
                   {documentation.map((doc, idx) => (
@@ -785,17 +831,15 @@ export const TaskDetailsModal: React.FC<Props> = ({
                   ))}
                 </ul>
               </div>
-            </div>
+            </CollapsibleSection>
           )}
 
           {/* Acceptance Criteria */}
-          <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-            <SectionHeader
-              title={`Acceptance Criteria ${totalCount ? `(${checkedCount}/${totalCount})` : ""}`}
-              right={mode === "preview" ? (
-                <span>Toggle to update</span>
-              ) : null}
-            />
+          <CollapsibleSection
+            title="Acceptance Criteria"
+            badge={totalCount ? `${checkedCount}/${totalCount}` : undefined}
+            right={mode === "preview" ? <span>Toggle to update</span> : null}
+          >
             {mode === "preview" ? (
               <ul className="space-y-2">
                 {(criteria || []).map((c) => (
@@ -816,16 +860,14 @@ export const TaskDetailsModal: React.FC<Props> = ({
             ) : (
               <AcceptanceCriteriaEditor criteria={criteria} onChange={setCriteria} />
             )}
-          </div>
+          </CollapsibleSection>
 
           {/* Definition of Done */}
-          <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-            <SectionHeader
-              title={`Definition of Done ${definitionTotalCount ? `(${definitionCheckedCount}/${definitionTotalCount})` : ""}`}
-              right={mode === "preview" ? (
-                <span>Toggle to update</span>
-              ) : null}
-            />
+          <CollapsibleSection
+            title="Definition of Done"
+            badge={definitionTotalCount ? `${definitionCheckedCount}/${definitionTotalCount}` : undefined}
+            right={mode === "preview" ? <span>Toggle to update</span> : null}
+          >
             {mode === "preview" ? (
               <ul className="space-y-2">
                 {(definitionOfDone || []).map((item) => (
@@ -852,11 +894,10 @@ export const TaskDetailsModal: React.FC<Props> = ({
                 disableToggle={isCreateMode}
               />
             )}
-          </div>
+          </CollapsibleSection>
 
           {/* Implementation Plan */}
-          <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-            <SectionHeader title="Implementation Plan" />
+          <CollapsibleSection title="Implementation Plan">
             {mode === "preview" ? (
               plan ? (
                 <div className="prose prose-sm !max-w-none wmde-markdown" data-color-mode={theme}>
@@ -876,11 +917,10 @@ export const TaskDetailsModal: React.FC<Props> = ({
                 />
               </div>
             )}
-          </div>
+          </CollapsibleSection>
 
           {/* Implementation Notes */}
-          <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-            <SectionHeader title="Implementation Notes" />
+          <CollapsibleSection title="Implementation Notes">
             {mode === "preview" ? (
               notes ? (
                 <div className="prose prose-sm !max-w-none wmde-markdown" data-color-mode={theme}>
@@ -900,12 +940,11 @@ export const TaskDetailsModal: React.FC<Props> = ({
                 />
               </div>
             )}
-          </div>
+          </CollapsibleSection>
 
           {/* Final Summary */}
           {(mode !== "preview" || finalSummary.trim().length > 0) && (
-            <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4">
-              <SectionHeader title="Final Summary" right="Completion summary" />
+            <CollapsibleSection title="Final Summary" right={<span>Completion summary</span>}>
               {mode === "preview" ? (
                 <div className="prose prose-sm !max-w-none wmde-markdown" data-color-mode={theme}>
                   <MermaidMarkdown source={finalSummary} />
@@ -924,8 +963,18 @@ export const TaskDetailsModal: React.FC<Props> = ({
                   />
                 </div>
               )}
-            </div>
+            </CollapsibleSection>
           )}
+
+          {/* Comments */}
+          <CollapsibleSection title="Comments" badge={comments.length > 0 ? String(comments.length) : undefined}>
+            <CommentsSection
+              taskId={task?.id ?? ""}
+              comments={comments}
+              onCommentAdded={(c) => setComments((prev) => [...prev, c])}
+              readOnly={isFromOtherBranch || !task}
+            />
+          </CollapsibleSection>
         </div>
 
         {/* Sidebar */}
@@ -1068,6 +1117,11 @@ export const TaskDetailsModal: React.FC<Props> = ({
         </div>
       </div>
     </Modal>
+    <FileViewerModal
+      filePath={viewerPath}
+      onClose={() => setViewerPath(null)}
+    />
+    </>
   );
 };
 

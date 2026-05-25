@@ -3,9 +3,16 @@ import type { McpServer } from "../../server.ts";
 import type { McpToolHandler } from "../../types.ts";
 import { generateTaskCreateSchema, generateTaskEditSchema } from "../../utils/schema-generators.ts";
 import { createSimpleValidatedTool } from "../../validation/tool-wrapper.ts";
-import type { TaskCreateArgs, TaskEditRequest, TaskListArgs, TaskSearchArgs } from "./handlers.ts";
+import type { TaskCommentArgs, TaskCreateArgs, TaskEditRequest, TaskListArgs, TaskSearchArgs } from "./handlers.ts";
 import { TaskHandlers } from "./handlers.ts";
-import { taskArchiveSchema, taskCompleteSchema, taskListSchema, taskSearchSchema, taskViewSchema } from "./schemas.ts";
+import {
+	taskArchiveSchema,
+	taskCommentSchema,
+	taskCompleteSchema,
+	taskListSchema,
+	taskSearchSchema,
+	taskViewSchema,
+} from "./schemas.ts";
 
 export function registerTaskTools(server: McpServer, config: BacklogConfig): void {
 	const handlers = new TaskHandlers(server);
@@ -91,6 +98,18 @@ export function registerTaskTools(server: McpServer, config: BacklogConfig): voi
 		async (input) => handlers.completeTask(input as { id: string }),
 	);
 
+	const commentTaskTool: McpToolHandler = createSimpleValidatedTool(
+		{
+			name: "task_comment",
+			description:
+				"Add a comment to a Backlog.md task. Comments are stored in the task's markdown file and visible to both humans and Claude.",
+			inputSchema: taskCommentSchema,
+			annotations: { title: "Comment on Task", destructiveHint: false },
+		},
+		taskCommentSchema,
+		async (input) => handlers.commentTask(input as TaskCommentArgs),
+	);
+
 	server.addTool(createTaskTool);
 	server.addTool(listTaskTool);
 	server.addTool(searchTaskTool);
@@ -98,7 +117,15 @@ export function registerTaskTools(server: McpServer, config: BacklogConfig): voi
 	server.addTool(viewTaskTool);
 	server.addTool(archiveTaskTool);
 	server.addTool(completeTaskTool);
+	server.addTool(commentTaskTool);
 }
 
-export type { TaskCreateArgs, TaskEditArgs, TaskListArgs, TaskSearchArgs } from "./handlers.ts";
-export { taskArchiveSchema, taskCompleteSchema, taskListSchema, taskSearchSchema, taskViewSchema } from "./schemas.ts";
+export type { TaskCommentArgs, TaskCreateArgs, TaskEditArgs, TaskListArgs, TaskSearchArgs } from "./handlers.ts";
+export {
+	taskArchiveSchema,
+	taskCommentSchema,
+	taskCompleteSchema,
+	taskListSchema,
+	taskSearchSchema,
+	taskViewSchema,
+} from "./schemas.ts";

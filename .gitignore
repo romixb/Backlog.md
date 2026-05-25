@@ -47,6 +47,9 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 !.claude/skills
 !.claude/skills/**
 
+# Claude Code planning/spec docs (local only)
+docs/superpowers/
+
 # Gemini CLI session data
 .gemini
 
